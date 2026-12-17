@@ -134,7 +134,7 @@ test("Settings → General → New chats: compaction without asking by default, 
       newChatDefaults: { kind: "codex-cli", model: 42, reasoningEffort: "loud", access: "full-access", compactWithoutAsking: "no" }
     }));
     const reread = await make().getPublicSettings();
-    assert.deepEqual(reread.newChatDefaults, { kind: "codex-cli", access: "full-access", compactWithoutAsking: true });
+    assert.deepEqual(reread.newChatDefaults, { compactWithoutAsking: true }, "a never-asking mode is never a default");
     assert.equal((reread as unknown as { defaultChatView?: unknown }).defaultChatView, undefined, "not read: every new chat opens in the sessions view");
     // Yet kept in the file through a save, so a downgrade keeps her choice.
     await make().setNewChatDefaults({ compactWithoutAsking: false });

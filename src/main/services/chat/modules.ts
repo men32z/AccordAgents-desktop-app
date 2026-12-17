@@ -24,6 +24,7 @@ import { ChatTitles } from "./conversations/chatTitles";
 import { ChoiceAnswers } from "./choices/choiceAnswers";
 import { ChoiceExpiry } from "./choices/choiceExpiry";
 import { ClaudeModes } from "./approvals/claudeModes";
+import { FullAccessLimit } from "./approvals/fullAccessLimit";
 import { CodexApprovals } from "./approvals/codexApprovals";
 import { Compaction } from "./compaction/compaction";
 import { MemberCompaction } from "./compaction/memberCompaction";
@@ -111,6 +112,7 @@ export interface ChatModules {
   readonly mainApprovals: MainApprovals;
   readonly questionMessages: QuestionMessages;
   readonly claudeModes: ClaudeModes;
+  readonly fullAccessLimit: FullAccessLimit;
   readonly participantRequests: ParticipantRequests;
   readonly requestRecovery: RequestRecovery;
   readonly requesterResumes: RequesterResumes;
@@ -194,6 +196,7 @@ export function createChatModules(deps: ChatDependencies): ChatModules {
   modules.mainApprovals = new MainApprovals(modules, deps);
   modules.questionMessages = new QuestionMessages(modules, deps);
   modules.claudeModes = new ClaudeModes(modules, deps);
+  modules.fullAccessLimit = new FullAccessLimit(modules, deps);
   modules.participantRequests = new ParticipantRequests(modules, deps);
   modules.requestRecovery = new RequestRecovery(modules, deps);
   modules.requesterResumes = new RequesterResumes(modules, deps);

@@ -229,7 +229,7 @@ export class ClaudeModes {
       // first or stopped (alignSelfStartedClaudeReply), and a reply it is
       // writing now is stopped rather than go on wider.
       this.grantLiveMemberMode(conversation, member);
-      const stopped = this.stopClaudeMemberReplies(conversation, member.id);
+      const stopped = this.stopMemberReplies(conversation, member.id);
       this.postMemberModeNotice(conversation.id, `${said} ${stopped ? `Its reply was stopped so it does not go on in ${runs}; its` : "Its"} next message switches it to ${label} first.`);
       return;
     }
@@ -245,7 +245,7 @@ export class ClaudeModes {
    *  rather than go on there; its next message starts a new process
    *  (warmAgentKey). */
   private stopBypassReplies(conversation: Conversation, member: ChatParticipant, mode: ClaudePermissionMode): void {
-    if (!this.stopClaudeMemberReplies(conversation, member.id)) return;
+    if (!this.stopMemberReplies(conversation, member.id)) return;
     this.postMemberModeNotice(conversation.id,
       `@${member.handle}'s reply was stopped: its Claude Code process was started in Bypass permissions. Its next message starts it anew in ${CLAUDE_PERMISSION_MODE_LABELS[mode]}.`);
   }
@@ -253,7 +253,7 @@ export class ClaudeModes {
   /** Stops the member's replies its CLI is writing on this device, as its
    *  Stop does; whether one was. A turn still waiting in the app goes in
    *  later and switches the process first (alignClaudePermissionMode). */
-  private stopClaudeMemberReplies(conversation: Conversation, participantId: string): boolean {
+  stopMemberReplies(conversation: Conversation, participantId: string): boolean {
     const pendingById = new Map(conversation.messages.map((message) => [message.id, message]));
     const runIds: string[] = [];
     for (const [runId, meta] of this.chat.activeRuns.chatRunMeta) {

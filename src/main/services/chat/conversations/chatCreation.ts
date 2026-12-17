@@ -1,3 +1,4 @@
+import { grantFullAccess, isFullAccess } from "../approvals/fullAccessLeases";
 import { cloudRunSelection, isCloudCliKind } from "../../../../shared/cloudRunPreparation";
 import { applyChatAccessOptionById, inCliOwnMode } from "../../../../shared/chatAccessModes";
 import { newChatMainSessionStart, withNewChatRights } from "../../../../shared/newChatDefaults";
@@ -133,6 +134,13 @@ export class ChatCreation {
           ...(mainSession ? { mainSessionParticipantId: mainSession.id, chatView: DEFAULT_CHAT_VIEW } : {})
         }
       };
+      for (const input of request.participants) {
+        // Chosen on the New chat screen; a saved member's own setting is a default, which never is.
+        if (input.agentMode !== "full-access" || input.participantConfigId) continue;
+        const handle = input.handle.trim().replace(/^@/, "").toLowerCase();
+        const member = participants.find((participant) => participant.handle.toLowerCase() === handle);
+        if (member && isFullAccess(member)) member.fullAccessUntil = grantFullAccess(conversation.id, member.id);
+      }
       rebuildLastMessagesByParticipant(conversation);
       const logPayload = chatCreateLogPayload(conversation);
       stage = "saving";

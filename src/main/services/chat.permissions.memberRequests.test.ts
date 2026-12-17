@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { grantFullAccess } from "./chat/approvals/fullAccessLeases";
 import {
   APP_ARTIFACT_CREATE_TOOL, APP_CHAT_EXPORT_ATTACHMENT_TOOL, APP_CHAT_REQUEST_PARTICIPANTS_TOOL, APP_TOOL_PERMISSION_TOOL,
   AppMcpService
@@ -71,6 +72,7 @@ test("a member's request to a member whose machine cannot run its Full Access fa
     }
   });
   chatParts(h.service).chatHistory.ensureHistoryFiles = async () => h.tempRoot;
+  grantFullAccess(h.storage.current.id, target.id);
   h.service.setMachineCliModesSupport(() => "outdated");
   const link = fakeServerLink("desktop-device", { box: "Cloud box" });
   h.service.setServerLink(link);
@@ -95,6 +97,7 @@ test("a member's request to a Cloud run member whose machine turns out older fai
     }
   });
   chatParts(h.service).chatHistory.ensureHistoryFiles = async () => h.tempRoot;
+  grantFullAccess(h.storage.current.id, target.id);
   h.service.setMachineCliModesSupport((machineId) => machineId === "old-box" ? "outdated" : "unknown");
   h.service.setCloudRunPreparation(async () => "old-box");
   const link = fakeServerLink("desktop-device", { "old-box": "Old box" });

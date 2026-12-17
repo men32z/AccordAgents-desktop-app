@@ -22,7 +22,7 @@ import { ParticipantRunLocation } from "./participant-run-location";
  *  (fixed once it exists), model, effort, permission mode and where it runs. */
 export type ChatModelAccessValue = Pick<ChatParticipant,
   "kind" | "hostId" | "hostLabel" | "hostVendor" | "model" | "reasoningEffort" | "agentMode" | "permissions" | "homeMachineId" | "cloudRun" | "handle"> &
-  Partial<Pick<ChatParticipant, "id" | "delegatedByParticipantId">>;
+  Partial<Pick<ChatParticipant, "id" | "delegatedByParticipantId" | "fullAccessUntil">>;
 
 export type ChatModelAccessPatch = Partial<Pick<ChatParticipant,
   "model" | "reasoningEffort" | "agentMode" | "permissions" | "homeMachineId" | "cloudRun" | "remoteExecution">>;

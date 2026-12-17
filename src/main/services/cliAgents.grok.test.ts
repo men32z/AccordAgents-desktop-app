@@ -197,7 +197,7 @@ test("Grok's own picker names each model and offers only the efforts it takes", 
 });
 
 test("Grok's start mode comes from [ui] permission_mode in its config", () => {
-  assert.equal(grokStartAccess("[ui]\npermission_mode = \"always-approve\"\n"), "always-approve");
+  assert.equal(grokStartAccess("[ui]\npermission_mode = \"always-approve\"\n"), "default", "never asking is never a default");
   assert.equal(grokStartAccess("[ui]\npermission_mode = \"auto\""), "auto-review");
   assert.equal(grokStartAccess("[ui]\npermission_mode = \"ask\""), "default");
   assert.equal(grokStartAccess("[cli]\npermission_mode = \"auto\"\n[ui]\ntheme = \"x\""), undefined);

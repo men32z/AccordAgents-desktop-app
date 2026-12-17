@@ -58,8 +58,9 @@ export function antigravitySession(kind: ConversationKind, options: CliAgentRunO
   const agentMode: ChatAgentMode = kind === "chat" ? chatAgentModeForKind("gemini-cli", options.agentMode) : "plan";
   const given = normalizeChatAgentPermissions(options.permissions);
   const permissions = effectiveChatAgentPermissionsForProvider("gemini-cli", agentMode, given);
-  const ownMode = kind === "chat" && given.cliApprovals === true;
-  const skipsConfirmations = agentMode === "full-access" || (!ownMode && agentMode === "auto");
+  // Auto-review of the classic controls is agy's own Auto mode, which asks.
+  const ownMode = kind === "chat" && (given.cliApprovals === true || agentMode === "auto");
+  const skipsConfirmations = agentMode === "full-access";
   return {
     mode: ownMode ? geminiAgentMode(agentMode, permissions) ?? "default" : "default",
     skipsConfirmations,

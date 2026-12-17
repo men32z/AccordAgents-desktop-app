@@ -160,14 +160,14 @@ test("New chats owns default provider, runs on and toggles while Agents owns mod
   assert.equal(find("subagent-default-model", claudeRow).textContent?.trim(), "Opus 5.5");
   assert.equal(find("subagent-default-effort", claudeRow).textContent?.trim(), "Default");
   assert.equal(find("subagent-default-mode", claudeRow).textContent?.trim(), "Default (Manual)");
-  assert.deepEqual(await optionsOf(find("subagent-default-mode", claudeRow)), ["Default (Manual)", "Manual", "Accept edits", "Plan", "Auto", "Bypass permissions"]);
+  assert.deepEqual(await optionsOf(find("subagent-default-mode", claudeRow)), ["Default (Manual)", "Manual", "Accept edits", "Plan", "Auto"]);
   assert.deepEqual(await optionsOf(find("subagent-default-model", claudeRow)), ["Opus 5.5", "Haiku 5.5"]);
 
   const agyRow = rowOf("gemini-cli");
   assert.equal(find("subagent-default-model", agyRow).textContent?.trim(), "Gemini 3.5 Pro");
   assert.equal(agyRow.querySelector("[data-testid=subagent-default-effort]"), null, "Antigravity has no effort select");
   assert.equal(find("subagent-default-mode", agyRow).textContent?.trim(), "CLI default");
-  assert.deepEqual(await optionsOf(find("subagent-default-mode", agyRow)), ["CLI default", "Default", "Accept-edits mode", "Auto mode", "Plan mode", "Skip permissions"]);
+  assert.deepEqual(await optionsOf(find("subagent-default-mode", agyRow)), ["CLI default", "Default", "Accept-edits mode", "Auto mode", "Plan mode"]);
   await view.unmount();
 });
 
@@ -216,26 +216,15 @@ test("each CLI keeps its own model, effort and mode independently when the defau
   await view.unmount();
 });
 
-test("Codex's Full Access is asked about first, in Codex's own words; only Yes sets it", async () => {
-  const view = await mount({ kind: "claude-code" });
-  const codexRow = rowOf("codex-cli");
-  await choose(find("subagent-default-mode", codexRow), "Full Access");
-  const dialog = find("new-chat-full-access-confirm");
-  assert.match(dialog.textContent ?? "", /Enable full access\?/);
-  await act(async () => { find("new-chat-full-access-cancel").click(); });
-  await settle();
-  assert.deepEqual(view.subagentUpdates, [], "Cancel sets nothing");
-  assert.equal(find("subagent-default-mode", codexRow).textContent?.trim(), "Default (Approve for me)");
-
-  await choose(find("subagent-default-mode", codexRow), "Full Access");
-  await act(async () => { find("new-chat-full-access-yes").click(); });
-  await settle();
-  assert.deepEqual(view.subagentUpdates, [{ kind: "codex-cli", access: "full-access" }]);
-  assert.equal(find("subagent-default-mode", codexRow).textContent?.trim(), "Full Access");
+test("a never-asking mode is not offered as a default, and one saved by an earlier version reads as the CLI's own", async () => {
+  const view = await mount({ kind: "claude-code", subagentDefaults: [{ kind: "codex-cli", access: "full-access" }] });
+  const trigger = find("subagent-default-mode", rowOf("codex-cli"));
+  assert.equal(trigger.textContent?.trim(), "Default (Approve for me)");
+  assert.deepEqual(await optionsOf(trigger), ["Default (Approve for me)", "Ask for approval", "Approve for me"]);
   await view.unmount();
 });
 
-test("a machine no longer set up reads as this computer; outdated machine disables Codex Full Access", async () => {
+test("a machine no longer set up reads as this computer; a saved model no longer listed is still shown", async () => {
   const missing = await mount({ kind: "claude-code", defaults: { homeMachineId: "m-gone", compactWithoutAsking: true } });
   assert.equal(find("new-chat-runs-on-select").textContent?.trim(), "This computer");
   assert.equal((find("new-chat-runs-on-select") as HTMLButtonElement).disabled, true);
@@ -251,13 +240,6 @@ test("a machine no longer set up reads as this computer; outdated machine disabl
   const codexRow = rowOf("codex-cli");
   assert.equal(find("subagent-default-model", codexRow).textContent?.trim(), "gpt-4-old");
   assert.deepEqual(await optionsOf(find("subagent-default-model", codexRow)), ["GPT-5.5", "gpt-4-old"]);
-  const trigger = find("subagent-default-mode", codexRow);
-  await act(async () => { trigger.focus(); trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-  await settle();
-  const fullAccessOption = Array.from(document.querySelectorAll<HTMLElement>("[role=option]")).find((item) => item.textContent?.trim() === "Full Access");
-  assert.equal(fullAccessOption?.getAttribute("aria-disabled"), "true");
-  await act(async () => { document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
-  await settle();
   await outdated.unmount();
 
   const local = await mount({ kind: "codex-cli" });

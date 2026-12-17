@@ -15,6 +15,7 @@ import {
   accessConfirmation,
   machineModesUnavailableReason,
   confirmsBeforeChoosing,
+  isNeverAskingAccess,
   startChatAccessOption,
   type ChatAccessOption
 } from "../../../shared/chatAccessModes";
@@ -137,17 +138,17 @@ function SubagentDefaultRow(props: {
     // A saved effort the model no longer lists is still shown, not hidden behind Default.
     ...(effort && !efforts.some((item) => item.id === effort) ? [{ value: effort, label: effort }] : [])
   ];
-  const savedAccess = entry?.access ? startChatAccessOption(kind, entry.access) : undefined;
+  const savedAccess = entry?.access && !isNeverAskingAccess(kind, entry.access) ? startChatAccessOption(kind, entry.access) : undefined;
   const nativeAccess = startChatAccessOption(kind, start?.access);
   const access = savedAccess ?? nativeAccess;
   const modesReason = machineModesUnavailableReason({ kind, homeMachineId: props.homeMachineId }, machineOf(props.machines, props.homeMachineId));
   const defaultAccessLabel = nativeAccess.label.toLowerCase() === "default" ? "CLI default" : `Default (${nativeAccess.label})`;
   const accessSelectOptions = [
     { value: CLI_OWN, label: defaultAccessLabel },
-    ...chatAccessMenuOptions(kind, access).map((option) => ({
+    // A never-asking mode is turned on in a chat, for a time; never a default.
+    ...chatAccessMenuOptions(kind, access).filter((option) => option.agentMode !== "full-access").map((option) => ({
       value: option.id,
-      label: option.label,
-      disabled: option.agentMode === "full-access" && option.id !== savedAccess?.id && Boolean(modesReason)
+      label: option.label
     }))
   ];
   return (

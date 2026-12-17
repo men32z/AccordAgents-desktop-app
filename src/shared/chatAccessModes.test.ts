@@ -152,11 +152,11 @@ test("Claude Code's Bypass permissions is asked about first in Claude Code's own
   assert.equal(accessConfirmation("codex-cli").title, "Enable full access?", "Codex keeps its own question");
 });
 
-test("Antigravity's Skip permissions is its never-asking mode, chosen without Codex's question", () => {
+test("Antigravity's Skip permissions is its never-asking mode, asked about first as the others' are", () => {
   const skip = applyChatAccessOptionById("gemini-cli", "skip-permissions", defaultChatAgentPermissions());
   assert.equal(skip.agentMode, "full-access");
   assert.equal(selectedChatAccessOption("gemini-cli", skip.agentMode, skip.permissions)?.id, "skip-permissions");
-  assert.equal(confirmsBeforeChoosing("gemini-cli", chatAccessOptions("gemini-cli")[4]!), false);
+  assert.equal(confirmsBeforeChoosing("gemini-cli", chatAccessOptions("gemini-cli")[4]!), true);
   assert.equal(confirmsBeforeChoosing("codex-cli", chatAccessOptions("codex-cli")[2]!), true, "Codex's Full Access still asks first");
   // A member under a ceiling below it never gets it.
   const held = clampChatAgentAccess("gemini-cli", skip, applyChatAccessOptionById("gemini-cli", "auto", defaultChatAgentPermissions()));
@@ -360,7 +360,7 @@ test("a new main session starts in the mode the User's own config starts its CLI
   assert.equal(codexStartAccess({ approvals_reviewer: "guardian_subagent" }), "auto-review", "her config: Approve for me");
   assert.equal(codexStartAccess({ approvals_reviewer: "auto_review", approval_policy: "on-request", sandbox_mode: "workspace-write" }), "auto-review");
   assert.equal(codexStartAccess({ sandbox_mode: "read-only" }), "read-only");
-  assert.equal(codexStartAccess({ sandbox_mode: "danger-full-access", approval_policy: "never" }), "full-access");
+  assert.equal(codexStartAccess({ sandbox_mode: "danger-full-access", approval_policy: "never" }), "workspace-write", "Full Access is never a default");
   // A read-only sandbox stays read-only whoever reviews its asks: her own
   // config with sandbox_mode = "read-only" (config/read answers
   // approvals_reviewer auto_review, approval_policy null, Codex 0.155.1).

@@ -103,7 +103,7 @@ test("buildGeminiExecInvocation: an empty prompt goes as --print= for agy's own 
   assert.equal(invocation.stdin, "");
 });
 
-test("buildGeminiExecInvocation: auto mode and granted write skip tool confirmations", () => {
+test("buildGeminiExecInvocation: auto mode and granted write never skip tool confirmations", () => {
   const auto = buildGeminiExecInvocation({
     participant,
     prompt: "Create exactly /outside/explicit-target.txt with the text parity-proof.",
@@ -111,7 +111,8 @@ test("buildGeminiExecInvocation: auto mode and granted write skip tool confirmat
     kind: "chat",
     options: { agentMode: "auto" }
   });
-  assert.equal(auto.args.includes("--dangerously-skip-permissions"), true);
+  assert.equal(auto.args.includes("--dangerously-skip-permissions"), false);
+  assert.equal(flagValue(auto.args, "--mode"), "auto");
   assert.equal(auto.args.includes("--sandbox"), false);
 
   const write = buildGeminiExecInvocation({
@@ -130,7 +131,8 @@ test("buildGeminiExecInvocation: auto mode and granted write skip tool confirmat
       }
     }
   });
-  assert.equal(write.args.includes("--dangerously-skip-permissions"), true);
+  assert.equal(write.args.includes("--dangerously-skip-permissions"), false);
+  assert.equal(flagValue(write.args, "--mode"), "accept-edits");
   // A chat turn is the member's message as it is; where it may write is said
   // once, in its session's instructions (antigravityAccessLines).
   assert.equal(auto.stdin, "Create exactly /outside/explicit-target.txt with the text parity-proof.");
@@ -167,9 +169,12 @@ test("a read-only agy run allows the app's own tools, as Claude Code's --allowed
     assert.deepEqual(JSON.parse(flagValue(resumed.args, "--settings") ?? "{}"), { permissions: { allow: tools } }, "her real case: no rules of her own");
 
     for (const options of [{ appMcp, agentMode: "auto" as const }, { appMcp, permissions: { ...defaultChatAgentPermissions(), workspaceWrite: true } }]) {
-      const skipping = build({ participant, prompt: "Hi", kind: "chat", options });
-      assert.equal(skipping.args.includes("--settings"), false, "skipping confirmations already lets the tools run");
+      const asking = build({ participant, prompt: "Hi", kind: "chat", options });
+      assert.deepEqual(JSON.parse(flagValue(asking.args, "--settings") ?? "{}"), { permissions: { allow: tools } }, "nothing is skipped, so the app's tools are allowed by name");
     }
+    const skipping = build({ participant, prompt: "Hi", kind: "chat", options: { appMcp, agentMode: "full-access" as const } });
+    assert.equal(skipping.args.includes("--dangerously-skip-permissions"), true);
+    assert.equal(skipping.args.includes("--settings"), false, "skipping confirmations already lets the tools run");
     assert.equal(build({ participant, prompt: "Hi", kind: "chat", options: { userSettings } }).args.includes("--settings"), false, "no app tools, nothing added");
     for (const unreadable of [{ readable: false as const }, { readable: true as const, permissions: { allow: "mcp(*)" } }]) {
       const left = build({ participant, prompt: "Hi", kind: "chat", options: { appMcp, userSettings: unreadable } });
@@ -191,11 +196,11 @@ test("a member on a Gemini API key carries modelProvider into every agy launch, 
       modelProvider: "gemini",
       permissions: { allow: ["command(npm test)", "mcp(accord_agents/app_chat_set_title)"] }
     });
-    // Skipping confirmations adds no rules, but the key route still goes along.
+    // Auto and granted writes skip nothing: the app's tools and the key route go along.
     for (const options of [{ appMcp, agentMode: "auto" as const }, { appMcp, permissions: { ...defaultChatAgentPermissions(), workspaceWrite: true } }]) {
-      const skipping = build({ participant: onKey, prompt: "Hi", kind: "chat", options: { ...options, settingsPath: "/run/settings.json" } });
-      assert.equal(skipping.args.includes("--dangerously-skip-permissions"), true);
-      assert.deepEqual(skipping.settings, { modelProvider: "gemini" });
+      const asking = build({ participant: onKey, prompt: "Hi", kind: "chat", options: { ...options, settingsPath: "/run/settings.json" } });
+      assert.equal(asking.args.includes("--dangerously-skip-permissions"), false);
+      assert.deepEqual(asking.settings, { modelProvider: "gemini", permissions: { allow: ["mcp(accord_agents/app_chat_set_title)"] } });
     }
     // Her settings unreadable: no rules added, still on the key.
     const unreadable = build({ participant: onKey, prompt: "Hi", kind: "chat", options: { appMcp, userSettings: { readable: false } } });
@@ -381,7 +386,8 @@ test("buildGeminiInteractiveGoalInvocation preserves native /goal and print-mode
   assert.equal(flagValue(invocation.args, "--conversation"), "11111111-2222-4333-8444-555555555555");
   assert.equal(flagValue(invocation.args, "--log-file"), "/tmp/run/goal.log");
   assert.equal(invocation.args.includes("--print"), false);
-  assert.equal(invocation.args.includes("--dangerously-skip-permissions"), true);
+  assert.equal(invocation.args.includes("--dangerously-skip-permissions"), false);
+  assert.equal(flagValue(invocation.args, "--mode"), "auto");
   assert.equal(invocation.args.includes("--model"), false);
 });
 
@@ -899,13 +905,13 @@ test("buildGeminiExecInvocation: agy's Skip permissions runs its Default with --
   assert.deepEqual(antigravityAccessLines("/repo/project", "full-access", { ...defaultChatAgentPermissions(), cliApprovals: true }, true), []);
 });
 
-test("buildGeminiExecInvocation: the classic controls keep the app's own agy mapping", () => {
+test("buildGeminiExecInvocation: the classic controls' granted writes run in agy's Accept edits", () => {
   const classic = buildGeminiExecInvocation({
     participant, prompt: "Do work", repoPath: "/repo/project", kind: "chat",
     options: { agentMode: "default", permissions: { ...defaultChatAgentPermissions(), workspaceWrite: true } }
   });
-  assert.equal(classic.args.includes("--dangerously-skip-permissions"), true);
-  assert.equal(classic.args.includes("--mode"), false);
+  assert.equal(classic.args.includes("--dangerously-skip-permissions"), false);
+  assert.equal(flagValue(classic.args, "--mode"), "accept-edits");
 });
 
 // A small `agy acp`: it opens a session, answers how many pictures came with

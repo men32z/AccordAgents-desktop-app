@@ -1,3 +1,4 @@
+import { grantFullAccess, hasFullAccess, isFullAccess, revokeFullAccess } from "../approvals/fullAccessLeases";
 import { cloudRunSelection, isCloudCliKind } from "../../../../shared/cloudRunPreparation";
 import { randomUUID } from "node:crypto";
 import { memberSessionMoves, type ChatSessionHandoff } from "../../../../shared/memberSessionMove";
@@ -92,6 +93,10 @@ export class ChatMembers {
     return this.chat.store.withSavedChat(conversation, async () => {
       const participants = chatParticipants(conversation);
       const [nextParticipant] = inCliOwnModeInMainSessionChat(conversation, await this.chat.creation.validateParticipants([request.participant], participants));
+      // Chosen for this member now; a saved member's own setting is a default, which never is.
+      if (request.participant.agentMode === "full-access" && !request.participant.participantConfigId && isFullAccess(nextParticipant)) {
+        nextParticipant.fullAccessUntil = grantFullAccess(conversation.id, nextParticipant.id);
+      }
       conversation.metadata = {
         ...conversation.metadata,
         participants: [...participants, nextParticipant]
@@ -219,6 +224,13 @@ export class ChatMembers {
           : metadataWithAutoWatchDisabled(conversation.metadata, target.id);
       }
       if (!updated.sessionHandoff) delete updated.sessionHandoff;
+      // Its time starts when the User turns it on, not with each other change.
+      if (!isFullAccess(updated)) {
+        revokeFullAccess(conversation.id, target.id);
+        delete updated.fullAccessUntil;
+      } else if (request.agentMode === "full-access" && (!isFullAccess(target) || !hasFullAccess(conversation.id, target.id))) {
+        updated.fullAccessUntil = grantFullAccess(conversation.id, target.id);
+      }
       conversation.metadata = {
         ...nextMetadata,
         participants: participants.map((participant) => (participant.id === target.id ? updated : participant))

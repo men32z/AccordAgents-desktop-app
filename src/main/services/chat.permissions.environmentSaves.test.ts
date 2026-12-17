@@ -4,6 +4,7 @@ import { link, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { grantFullAccess } from "./chat/approvals/fullAccessLeases";
 import type { AppSettings, ChatMessage, ChatParticipant, ChatRoleConfig } from "../../shared/types";
 import type { EnvironmentNameState } from "../../shared/environmentSave";
 import { defaultChatAgentPermissions } from "../../shared/agentPermissions";
@@ -28,6 +29,7 @@ async function harness(
   t.after(() => rm(repo, { recursive: true, force: true }));
   const claude = { ...chatParticipant("claude-code"), ...member };
   const conversation = { ...chatConversation([claude]), repoPath: repo };
+  if (member.agentMode === "full-access") grantFullAccess(conversation.id, claude.id);
   const settings: { chatRoleConfigs: ChatRoleConfig[]; newChatDefaults: AppSettings["newChatDefaults"] } = { chatRoleConfigs: [ROLE], newChatDefaults: { compactWithoutAsking: true } };
   const setSwitch = (on: boolean): void => {
     settings.newChatDefaults = { compactWithoutAsking: true, ...(on ? { saveEnvironmentWithoutAsking: true as const } : {}) };

@@ -135,6 +135,8 @@ export interface ChatParticipant {
   hostVendor?: CliProviderHostVendor;
   agentMode?: ChatAgentMode;
   permissions?: ChatAgentPermissions;
+  /** When its never-asking mode ends, for display: what holds is the app's own lease (fullAccessLeases.ts). */
+  fullAccessUntil?: string;
   remoteExecution?: CloudRunRemoteExecutionMode;
   /** Machine that hosts this participant's sessions (machines transport).
    *  Absent = this desktop unless a Cloud choice is awaiting preparation. */

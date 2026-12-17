@@ -181,8 +181,8 @@ export const CLAUDE_BYPASS_CONFIRMATION: ChatAccessConfirmation = {
  *  (accessConfirmation), and Grok's Always-approve with Codex's. Antigravity's
  *  Skip permissions asks nothing: agy takes `--dangerously-skip-permissions`
  *  without a question. */
-export function confirmsBeforeChoosing(kind: ChatProviderKind, option: Pick<ChatAccessOption, "agentMode">): boolean {
-  return option.agentMode === "full-access" && kind !== "gemini-cli";
+export function confirmsBeforeChoosing(_kind: ChatProviderKind, option: Pick<ChatAccessOption, "agentMode">): boolean {
+  return option.agentMode === "full-access";
 }
 
 /** The question asked before a CLI's never-asking mode (confirmsBeforeChoosing). */
@@ -324,6 +324,12 @@ const RENAMED_ACCESS_IDS: Partial<Record<ChatProviderKind, Record<string, string
 
 export function chatAccessModeSet(kind: ChatProviderKind): ChatAccessModeSet {
   return kind === "claude-code" ? CLAUDE_ACCESS : kind === "codex-cli" ? CODEX_ACCESS : kind === "grok-cli" ? GROK_ACCESS : ANTIGRAVITY_ACCESS;
+}
+
+/** Whether a mode id is the CLI's never-asking one, which is never a default. */
+export function isNeverAskingAccess(kind: ChatProviderKind, id: string | undefined): boolean {
+  const current = currentChatAccessId(kind, id);
+  return chatAccessModeSet(kind).options.some((option) => option.id === current && option.agentMode === "full-access");
 }
 
 /** The modes a CLI offers (its hidden ones left out). */

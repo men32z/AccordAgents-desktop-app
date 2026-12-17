@@ -8,7 +8,7 @@
 // only. Fork to new chat does not use them: the fork keeps the member's own.
 // Existing chats keep their own settings.
 
-import { chatAccessModeSet, currentChatAccessId } from "./chatAccessModes";
+import { chatAccessModeSet, currentChatAccessId, isNeverAskingAccess } from "./chatAccessModes";
 import { isChatProviderKind } from "./chatProviders";
 import { normalizeChatReasoningEffort } from "./reasoningEffort";
 import type {
@@ -35,7 +35,7 @@ function shortText(value: unknown): string | undefined {
 function accessFor(kind: ChatProviderKind | undefined, value: unknown): string | undefined {
   if (!kind) return undefined;
   const id = currentChatAccessId(kind, shortText(value));
-  return id && chatAccessModeSet(kind).options.some((option) => option.id === id) ? id : undefined;
+  return id && chatAccessModeSet(kind).options.some((option) => option.id === id) && !isNeverAskingAccess(kind, id) ? id : undefined;
 }
 
 /** What is stored, as Settings reads it: anything missing or invalid is the

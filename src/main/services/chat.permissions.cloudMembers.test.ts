@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { grantFullAccess } from "./chat/approvals/fullAccessLeases";
 import { chatDependencies, chatParts } from "./chat/test/chatParts";
 import type { HubOp } from "../../shared/hubOps";
 import { buildChatParticipantActivitySnapshot } from "../../shared/chatParticipantActivity";
@@ -381,6 +382,7 @@ test("a Cloud run member's Full Access is refused once its machine turns out to 
   const own = { ...defaultChatAgentPermissions(), workspaceWrite: true, cliApprovals: true as const };
   const member = { ...chatParticipant("codex-cli"), id: "cloud-fa", handle: "cloudfa", cloudRun: {}, agentMode: "full-access" as const, permissions: own };
   const h = testService({ conversation: chatConversation([member]) });
+  grantFullAccess(h.storage.current.id, member.id);
   h.service.setMachineCliModesSupport((machineId) => machineId === "old-box" ? "outdated" : "unknown");
   h.service.setCloudRunPreparation(async () => "old-box");
   const link = fakeServerLink("desktop-device", { "old-box": "Old box" });

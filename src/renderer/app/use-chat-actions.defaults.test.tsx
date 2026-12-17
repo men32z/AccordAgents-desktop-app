@@ -168,7 +168,7 @@ test("a new chat starts as Settings → General → New chats says, and what was
   (globalThis as any).window.consensus.listMachines = async () => ({
     machines: [{ id: "m-1", name: "Studio" }], status: [{ machineId: "m-1", name: "Studio", lastHello: { providers: [], cliModesSupported: true } }]
   });
-  assert.equal((await startWith({}))?.agentMode, "full-access", "a machine whose program runs it");
+  assert.equal((await startWith({}))?.agentMode, "default", "never asking is never a default, wherever it runs");
 
   // Antigravity on the AWS machine: New chat's Runs on does not set it
   // there, so this computer.

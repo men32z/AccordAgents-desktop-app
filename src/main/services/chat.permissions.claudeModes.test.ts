@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { grantFullAccess } from "./chat/approvals/fullAccessLeases";
 import { APP_PERMISSIONS_REQUEST_CHANGE_TOOL, APP_TOOL_PERMISSION_TOOL } from "./appMcp";
 import { ChatService } from "./chat";
 import { chatDependencies, chatParts } from "./chat/test/chatParts";
@@ -785,6 +786,7 @@ test("a member whose machine's program cannot run its Full Access or Plan mode i
   const planned = { ...chatParticipant("codex-cli"), id: "plan-member", handle: "planner", homeMachineId: "box", agentMode: "default" as const, permissions: { ...own, codexPlanMode: true as const } };
   const asking = { ...chatParticipant("codex-cli"), id: "asking-member", handle: "asker", homeMachineId: "box", agentMode: "default" as const, permissions: own };
   const h = testService({ conversation: chatConversation([fullAccess, planned, asking]) });
+  grantFullAccess(h.storage.current.id, fullAccess.id);
   const support = new Map<string, "supported" | "outdated" | "unknown">([["box", "outdated"]]);
   h.service.setMachineCliModesSupport((machineId) => support.get(machineId) ?? "unknown");
   const link = fakeServerLink("desktop-device", { box: "Cloud box" });

@@ -200,10 +200,10 @@ function geminiPermissionArgs(
 ): { args: string[]; settings?: Record<string, unknown> } {
   const args: string[] = [];
   let modeSettings: Record<string, unknown> | undefined;
-  const ownMode = kind === "chat" && permissions.cliApprovals === true;
-  // Print mode cannot answer interactive tool confirmations, so granted-write
-  // and Auto-review runs of the classic controls skip them entirely.
-  const skipsConfirmations = mode === "full-access" || (!ownMode && (mode === "auto" || permissions.workspaceWrite));
+  // Only Skip permissions skips confirmations: the classic controls' granted
+  // writes and Auto-review run in agy's own modes for them.
+  const skipsConfirmations = mode === "full-access";
+  const ownMode = kind === "chat" && (permissions.cliApprovals === true || (!skipsConfirmations && (mode === "auto" || permissions.workspaceWrite)));
   if (ownMode) {
     const agyMode = geminiAgentMode(mode, permissions);
     if (agyMode) {

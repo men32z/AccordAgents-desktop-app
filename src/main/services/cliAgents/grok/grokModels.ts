@@ -66,7 +66,7 @@ export function grokStartAccess(configToml: string): string | undefined {
     if (!inUi) continue;
     const value = /^permission_mode\s*=\s*"([^"]*)"/.exec(line)?.[1]?.trim().toLowerCase();
     if (!value) continue;
-    if (value === "always-approve" || value === "bypasspermissions" || value === "yolo") return "always-approve";
+    if (value === "always-approve" || value === "bypasspermissions" || value === "yolo") return "default";
     if (value === "auto" || value === "auto-review") return "auto-review";
     if (value === "plan") return "plan";
     if (value === "ask" || value === "default" || value === "normal") return "default";

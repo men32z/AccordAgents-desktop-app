@@ -15,6 +15,17 @@ place.
 > **Beta updates**) for macOS on Apple Silicon; stable releases also ship for
 > Windows x64. Interfaces and on-disk formats may still change between versions.
 
+
+> **This is a modified fork** of
+> [AccordAgents](https://github.com/juliakrivchikova/AccordAgents-desktop-app)
+> (Apache-2.0), based on v1.11.22. Changes: crash and usage reporting removed,
+> automatic updates turned off, Electron 44, updated dependencies. The modes that
+> never ask for permission (Bypass permissions, Full Access, Skip permissions,
+> Always-approve) are never a default: you turn one on for a member in a chat, and
+> after 30 minutes, or when the app closes, the member goes back to asking. The
+> download links below are the original project's builds, not this fork's.
+> Details: [FORK_CHANGES.md](FORK_CHANGES.md).
+
 ## Why
 
 Use the right agent for the task without rebuilding context every time.
@@ -227,59 +238,7 @@ the npm scripts directly: `npm run dev`, `npm run build`, `npm start`,
   before.
 - Cloud run mirrors the selected project and a snapshot of your settings
   (including environment values you configured) to your own instance.
-- Crash and usage reports are on by default, also when running from source;
-  the app says so in a notice until you close it. The desktop app sends error
-  reports and usage statistics to Sentry, each with a random ID made for the
-  installation and kept on your computer, so records of one installation can
-  be tied together. The statistics are
-  active installs (the release name ends in `+mac`, `+win` or `+linux`), and
-  once per installation each first step it reaches (first launch, a CLI ready
-  with which of Claude Code, Codex and Antigravity are ready, first chat,
-  first reply, members of two provider families you added to one chat, first
-  member request, first Accord started and signed, first cloud machine),
-  the first use of each feature (a role of your own, a member with a role
-  you chose, members with different roles in one chat, a behavior rule, a
-  document, a scheduled task, a memory note, a paired phone, the terminal,
-  dictation, a file preview, a connector sign-in, urgent alerts, a skill),
-  once a week the number of members, roles and roles of your own (in
-  ranges; only the app's own role ids are named, never a role you made),
-  once per day of use what happened since the last one (messages, chats,
-  replies and failed, stopped or interrupted turns, in ranges, and the kinds
-  of failure), for the first three turns before the first reply how each
-  ended (`replied`, `failed` with the kind of failure, `stopped`,
-  `interrupted` with whether it waited on a card, or `not_started` when its
-  message could not be sent) and how long it ran, sent as the app closes for
-  a turn the closing ends, and for such a turn still running 2 and 10 minutes
-  after it began whether it waits for your answer on a card (a permission or
-  a question), whether its member has shown anything yet and whether the
-  app's window is in front, and
-  each provider family it first uses (`claude-code`, `codex`, `antigravity`,
-  `grok`, `glm`, `kimi`, `minimax`, `deepseek`, `anthropic-api`, `openai-api`,
-  `gemini-api`, or `custom` for any endpoint of your own), with the system, the system
-  language (`zh-CN`) and the app version. These are Sentry logs with fixed
-  names and values only, never messages, code, file names, model names,
-  handles or keys, and nothing done while reports are off is sent later.
-  An error report holds the error (its text and where in the app's code it
-  happened), what the app did just before (its window events, the method and
-  status of its requests, names of the programs it started), the app's name
-  and version and the system's name and version. It holds no hardware,
-  memory or screen details, no sleep, battery, display, accessibility or
-  network certificate events, no time zone or language, and it tells
-  Sentry not to look up a place from your connection's address, which is not
-  stored. Before sending one, the app masks file paths, links, email
-  addresses, and anything that looks like a secret or token, and cuts error
-  text to 300 characters; no screenshots, local variables, console output, or
-  crash dumps are sent. Turn reports off in Settings → General → **Crash and
-  usage reports** (turning them back on applies at the next start), or start
-  the app with `ACCORDAGENTS_CRASH_REPORTS=0`. Turning them off in Settings
-  sends one last record, `reports_turned_off`, with the installation's ID,
-  the release and `team_device` only, and nothing after it. The phone app sends no crash
-  reports. Every record also says whether it comes from one of the team's own
-  computers (`team_device`), so those can be left out of the numbers; a build
-  that is not a release says so by itself, and a team computer is marked with
-  an empty `team-device` file in the app's data folder (on macOS
-  `touch ~/Library/Application\ Support/AccordAgents/team-device`) or
-  `ACCORDAGENTS_TEAM_DEVICE=1`.
+- This fork sends no crash or usage reports, and does not update itself.
 - Diagnostic logs (progress events and raw CLI output) are written to
   `userData/debug-logs/<date>.jsonl` when running unpackaged; force them on or
   off with `ACCORD_AGENTS_DEBUG_LOGS=1` / `=0`. The CLI readiness probe logs

@@ -57,8 +57,10 @@ test("agy runs in its own mode from the sessions view, in Default under the clas
   const classic = { agentMode: "default" as const, permissions: { ...defaultChatAgentPermissions(), workspaceWrite: true } };
   assert.deepEqual([antigravitySession("chat", classic).mode, antigravitySession("chat", classic).policy.rightsAnswer], ["default", true]);
   assert.deepEqual(antigravityLaunchArgs("/repo", "chat", { ...classic, extraReadableDirs: ["/docs", "/repo"] }), ["acp", "--add-dir", "/repo", "--add-dir", "/docs"]);
-  // Classic Auto-review skips every confirmation, as print mode did.
-  assert.deepEqual(antigravityLaunchArgs(undefined, "chat", { agentMode: "auto", permissions: defaultChatAgentPermissions() }), ["acp", "--dangerously-skip-permissions"]);
+  // Classic Auto-review is agy's own Auto mode: it never skips confirmations.
+  const classicAuto = { agentMode: "auto" as const, permissions: defaultChatAgentPermissions() };
+  assert.deepEqual(antigravityLaunchArgs(undefined, "chat", classicAuto), ["acp"]);
+  assert.deepEqual([antigravitySession("chat", classicAuto).mode, antigravitySession("chat", classicAuto).policy.rightsAnswer], ["auto", false]);
   for (const id of ["default", "accept-edits", "auto", "plan"]) {
     assert.equal(antigravityLaunchArgs("/repo", "chat", access(id)).includes("--sandbox"), false);
   }

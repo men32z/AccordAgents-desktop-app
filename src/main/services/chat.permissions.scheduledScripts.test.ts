@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { grantFullAccess } from "./chat/approvals/fullAccessLeases";
 import { chatParts } from "./chat/test/chatParts";
 import { defaultChatAgentPermissions } from "../../shared/agentPermissions";
 import type { ChatMessage, ChatParticipant } from "../../shared/types";
@@ -114,6 +115,7 @@ test("while the User's switch is on, a member whose mode runs commands without a
   const propose = async (patch: Partial<ChatParticipant>, op = "create", { keys = [], failing, switchedOn = true, waiting, wasOn }: ProposeOptions = {}) => {
     const claude = { ...chatParticipant("claude-code"), ...patch };
     const conversation = chatConversation([claude]);
+    if (patch.agentMode === "full-access") grantFullAccess(conversation.id, claude.id);
     if (waiting) {
       // A card still waiting for this task (an older version of it, or a
       // switch), raised before this change.

@@ -18,6 +18,7 @@ import {
 } from "../../../shared/chatAccessModes";
 import { memberAsItRunsNow } from "../../../shared/forkToNewChat";
 import type { ChatParticipant } from "../../../shared/types";
+import { FULL_ACCESS_LIMIT_NOTE, fullAccessMinutesLeft } from "../../../shared/fullAccessLimit";
 import type { ChatModelAccessPatch, ChatModelAccessValue } from "./chat-model-access-picker";
 import { ComposerMenu, ComposerMenuItem, ComposerMenuNote, ComposerMenuSection } from "./composer-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -42,7 +43,8 @@ export function ChatAccessControl(props: {
   const { value } = props;
   const set = chatAccessModeSet(value.kind);
   const access = selectedChatAccessOption(value.kind, value.agentMode, value.permissions);
-  const label = access?.label ?? "Custom";
+  const minutesLeft = useFullAccessMinutesLeft(access?.agentMode === "full-access" ? value.fullAccessUntil : undefined);
+  const label = `${access?.label ?? "Custom"}${minutesLeft ? ` · ${minutesLeft} min` : ""}`;
   return (
     <ComposerMenu testId={`${props.testId}-mode`} title={`${set.title}: ${label}`} width={320} align="end"
       {...iconTriggerProps(Boolean(props.iconOnly))}
@@ -57,6 +59,18 @@ export function ChatAccessControl(props: {
       )}
     </ComposerMenu>
   );
+}
+
+/** The minutes a never-asking mode has left, kept current while shown. */
+function useFullAccessMinutesLeft(until: string | undefined): number | undefined {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!until) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(timer);
+  }, [until]);
+  return fullAccessMinutesLeft(until, now);
 }
 
 /** A composer control drawn as an icon (a narrow composer): no chevron, its
@@ -162,6 +176,7 @@ function FullAccessConfirmation(props: { words: ChatAccessConfirmation; disabled
     <div ref={ref} className="composer-menu-confirm" data-testid="chat-full-access-confirm">
       <ComposerMenuSection label={words.title} testId="chat-full-access-confirm-section">
         <ComposerMenuNote testId="chat-full-access-confirm-body">{words.body}</ComposerMenuNote>
+        <ComposerMenuNote testId="chat-full-access-confirm-limit">{FULL_ACCESS_LIMIT_NOTE}</ComposerMenuNote>
         {props.disabled && <ComposerMenuNote testId="chat-full-access-confirm-busy">{TURN_RUNNING_NOTE}</ComposerMenuNote>}
         {words.cancelFirst ? [back, yes] : [yes, back]}
       </ComposerMenuSection>

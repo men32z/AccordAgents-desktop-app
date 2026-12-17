@@ -1,5 +1,6 @@
 import { cloudRunSelection } from "../../../../shared/cloudRunPreparation";
 import { compactsByHerAnswer, memberAsItRunsNow } from "../../../../shared/forkToNewChat";
+import { heldToFullAccessLease } from "../approvals/fullAccessLeases";
 import { inCliOwnMode } from "../../../../shared/chatAccessModes";
 import { isMainSessionChat, MAIN_SESSION_ROLE_ID, mainSessionParticipantId } from "../../../../shared/mainSession";
 import { randomUUID } from "node:crypto";
@@ -121,7 +122,7 @@ export function inCliOwnModeInMainSessionChat(conversation: Conversation, added:
 export function participantForRun(conversation: Conversation, participant: ChatParticipant): ChatParticipant {
   // The rule is shared (memberAsItRunsNow): the phone forks a member as it
   // runs here.
-  return memberAsItRunsNow(participant, delegatedMemberCeiling(conversation, participant)?.mainSession,
+  return memberAsItRunsNow(heldToFullAccessLease(conversation.id, participant), delegatedMemberCeiling(conversation, participant)?.mainSession,
     compactsByHerAnswer(conversation.metadata.pendingAppToolApprovals, participant));
 }
 

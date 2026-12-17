@@ -1,3 +1,4 @@
+import { isNeverAskingAccess } from "./chatAccessModes";
 import { compareVersions } from "./machineInstall";
 import { normalizeChatReasoningEffort } from "./reasoningEffort";
 import type { ChatProviderKind, ChatReasoningEffort } from "./types";
@@ -76,7 +77,6 @@ export function codexStartAccess(config: { sandbox_mode?: unknown; approval_poli
   const reviewer = codexSetting(config.approvals_reviewer, "user");
   const autoReview = reviewer === "auto_review" || reviewer === "guardian_subagent";
   if (sandbox !== "workspace-write" && sandbox !== "danger-full-access") return "read-only";
-  if (sandbox === "danger-full-access" && approval === "never") return "full-access";
   if (approval === "never") return "workspace-write";
   if (approval === "on-request" || approval === "on-failure") {
     if (autoReview) return "auto-review";
@@ -217,7 +217,9 @@ export function antigravityStartAccessFromText(settingsText: string | undefined)
 export function normalizeCliStartDefaults(value: unknown, kind: ChatProviderKind): CliStartDefaults | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const record = value as Record<string, unknown>;
-  const access = text(record.access);
+  // A machine may report one her config starts the CLI in: never a default here.
+  const said = text(record.access);
+  const access = said && isNeverAskingAccess(kind, said) ? undefined : said;
   const model = text(record.model);
   const modelLabel = text(record.modelLabel);
   const reasoningEffort = normalizeChatReasoningEffort(text(record.reasoningEffort) as ChatReasoningEffort | undefined, kind);

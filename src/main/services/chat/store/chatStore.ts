@@ -75,7 +75,7 @@ export class ChatStore {
   constructor(
     private readonly chat: Pick<
       ChatModules,
-      | "activeRuns" | "claudeModes" | "deletion" | "host" | "mainApprovals" | "requestGrants" | "requestRecovery" | "requestSettling" | "runOwners"
+      | "activeRuns" | "claudeModes" | "deletion" | "fullAccessLimit" | "host" | "mainApprovals" | "requestGrants" | "requestRecovery" | "requestSettling" | "runOwners"
       | "selfCompaction" | "selfCompactionResumes" | "serverCards" | "serverLink" | "serverPlaceholders" | "serverTurns"
     >,
     private readonly deps: Pick<ChatDependencies, "debugLogs" | "onConversationSnapshot" | "storage">
@@ -620,6 +620,7 @@ export class ChatStore {
         this.rememberChatChangeBaseline(snapshot.id, chatChangeBaseline(snapshot));
         cards.commit();
         this.chat.claudeModes.noteSavedClaudeMemberModes(snapshot);
+    this.chat.fullAccessLimit.noteSaved(snapshot);
         this.tellChatSaved(snapshot);
       } catch (error) {
         this.chatChangeBaselines.delete(snapshot.id);
@@ -636,6 +637,7 @@ export class ChatStore {
     this.chatChangeBaselines.delete(snapshot.id);
     this.rememberLastSavedSnapshot(snapshot, await this.deps.storage.saveConversation(snapshot, { rows, expectedToken: options.expectedToken }));
     this.chat.claudeModes.noteSavedClaudeMemberModes(snapshot);
+    this.chat.fullAccessLimit.noteSaved(snapshot);
     this.tellChatSaved(snapshot);
   }
 
