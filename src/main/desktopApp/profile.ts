@@ -1,9 +1,8 @@
 import path from "node:path";
 import { app } from "electron";
 import { desktopUserDataDirOverride } from "../platform";
-import { startCrashReporting } from "../services/crashReporting";
 import { usageProfileUsedBefore } from "../services/usageMilestones";
-import { discardCrashReportData, discardCrashReportDataOfOlderRules, loadOrCreateCrashReportInstallId, readCrashReportsEnabled } from "../services/crashReportPreferences";
+import { discardCrashReportData } from "../services/crashReportPreferences";
 import { readTeamDevice } from "../services/teamDevice";
 import type { DesktopApp } from "./desktopApp";
 
@@ -30,26 +29,8 @@ export function prepareProfile(desktopApp: DesktopApp): void {
     version: app.getVersion()
   });
 
-  // Once the profile directory is final and before the app is ready: the SDK
-  // registers the scheme the window reports through and starts the native
-  // crash handler, and neither can happen later.
-  desktopApp.crashReportingStart = readCrashReportsEnabled(app.getPath("userData"))
-    ? startCrashReportingUnderCurrentRules(desktopApp)
-    : discardCrashReportDataAtLaunch();
-}
-
-/** What an older build kept for later goes first: the SDK resends its queue
- *  as stored, past the rules that would remove fields from it. */
-function startCrashReportingUnderCurrentRules(desktopApp: DesktopApp): ReturnType<typeof startCrashReporting> {
-  try {
-    discardCrashReportDataOfOlderRules(app.getPath("userData"));
-  } catch (error) {
-    return { active: false, error: error instanceof Error ? error.message : String(error) };
-  }
-  return startCrashReporting(loadOrCreateCrashReportInstallId(app.getPath("userData")), {
-    teamDevice: desktopApp.teamDevice,
-    quitting: () => desktopApp.quittingForUpdate || desktopApp.quitCleanupStarted
-  });
+  // This fork never reports; what an upstream build queued here is removed.
+  desktopApp.crashReportingStart = discardCrashReportDataAtLaunch();
 }
 
 function discardCrashReportDataAtLaunch(): { active: false; error?: string } {

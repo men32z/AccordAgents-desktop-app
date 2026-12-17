@@ -18,8 +18,10 @@ export function resolveUpdateRepo(betaUpdates: boolean, platform: NodeJS.Platfor
   return betaUpdates === true && platform !== "win32" ? BETA_UPDATE_REPO : STABLE_UPDATE_REPO;
 }
 
-export function supportsAutoUpdates(isPackaged: boolean, platform: NodeJS.Platform): boolean {
-  return isPackaged && (platform === "darwin" || platform === "win32");
+/** Never in this fork: the feeds above are upstream's, and an update from them
+ *  would replace this build with one that reports usage. */
+export function supportsAutoUpdates(_isPackaged: boolean, _platform: NodeJS.Platform): boolean {
+  return false;
 }
 
 /** How often a pending update, or a machine waiting for idle, is re-checked

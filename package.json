@@ -9,7 +9,6 @@
   "repository": "https://github.com/juliakrivchikova/AccordAgents-desktop-app.git",
   "main": "dist/main/main/launcher.js",
   "scripts": {
-    "postinstall": "node scripts/sign-dev-electron.mjs",
     "build": "npm run build:main && vite build && npm run build:mobile && node scripts/build-machine-bundle.mjs && node scripts/build-hub-bundle.mjs && node scripts/build-whisper.mjs",
     "build:whisper": "node scripts/build-whisper.mjs",
     "test:speech": "npm run build:main && node --test dist/main/shared/speechToText.test.js dist/main/main/services/speechToText.test.js dist/main/main/services/whisperServer.test.js",
@@ -34,7 +33,7 @@
     "test:project-tree": "npm run build:main && node --test --test-force-exit dist/main/shared/projectTree.test.js dist/main/main/services/projectTree.test.js dist/main/main/terminal/terminalService.test.js && node scripts/build-renderer-component-tests.mjs && node --test dist/renderer-tests/renderer/components/project-files/project-tree-rows.test.mjs",
     "test:terminal": "npm run build:main && node --test --test-force-exit dist/main/main/terminal/terminalHostCore.test.js dist/main/main/terminal/terminalService.test.js dist/main/main/terminal/quitConfirmation.test.js && node scripts/build-renderer-component-tests.mjs && node --test --test-force-exit --import ./scripts/renderer-jsdom-setup.mjs dist/renderer-tests/renderer/components/terminal/terminal-port.test.mjs dist/renderer-tests/renderer/components/terminal/terminal-scope.test.mjs scripts/renderer-terminal-bundle.test.mjs",
     "test:scripts": "npm run build:main && node --test dist/main/main/services/scripts.test.js dist/main/shared/scriptSchedule.test.js dist/main/main/services/command.test.js",
-    "test:crash-reports": "npm run build:main && node --test dist/main/shared/crashReportPrivacy.test.js dist/main/shared/windowCrashDetails.test.js dist/main/main/services/windowCrashWatch.test.js dist/main/shared/sqliteErrorKind.test.js dist/main/main/services/backgroundFailures.test.js dist/main/shared/usageSignals.test.js dist/main/shared/usageTurns.test.js dist/main/main/services/usageDailySignals.test.js dist/main/main/services/crashReportPreferences.test.js dist/main/main/services/teamDevice.test.js dist/main/main/services/crashReportEnvelope.test.js dist/main/main/services/usageMilestones.test.js dist/main/main/services/usageChatViews.test.js dist/main/main/appToolWiring.memory.test.js",
+    "test:crash-reports": "npm run build:main && node --test dist/main/main/services/noReporting.test.js dist/main/shared/windowCrashDetails.test.js dist/main/main/services/windowCrashWatch.test.js dist/main/shared/sqliteErrorKind.test.js dist/main/main/services/backgroundFailures.test.js dist/main/shared/usageSignals.test.js dist/main/shared/usageTurns.test.js dist/main/main/services/usageDailySignals.test.js dist/main/main/services/crashReportPreferences.test.js dist/main/main/services/teamDevice.test.js dist/main/main/services/usageMilestones.test.js dist/main/main/services/usageChatViews.test.js dist/main/main/appToolWiring.memory.test.js",
     "test:cli-readiness": "npm run build:main && node --test dist/main/main/services/cliReadiness.test.js dist/main/main/services/command.test.js dist/main/main/services/localCliSignIn.test.js",
     "test:file-opener": "npm run build:main && node --test dist/main/main/services/fileEditors.test.js dist/main/main/services/localFileOpener.test.js dist/main/main/services/filePreview.test.js dist/main/main/services/chat/store/chatFolder.test.js dist/main/main/services/filePanelWindow.test.js dist/main/main/services/settings.repoFileOpenAction.test.js dist/main/main/services/repoFile.test.js dist/main/shared/localFilePath.test.js",
     "test:links": "npm run build:main && node --test dist/main/main/services/externalLinks.test.js dist/main/main/services/markdownInline.test.js dist/main/shared/markdownInline.test.js",
@@ -119,7 +118,6 @@
     "@lezer/highlight": "^1.2.5",
     "@noble/curves": "1.9.7",
     "@noble/hashes": "1.8.0",
-    "@sentry/electron": "^7.20.0",
     "@smithy/node-http-handler": "^4.9.2",
     "@tanstack/react-virtual": "^3.13.24",
     "@xterm/addon-fit": "^0.11.0",
@@ -130,7 +128,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
-    "cross-spawn": "7.0.6",
+    "cross-spawn": "7.1.2",
     "diff": "^8.0.4",
     "electron-squirrel-startup": "^1.0.1",
     "jsqr": "^1.4.0",
@@ -144,7 +142,7 @@
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
     "tw-animate-css": "^1.4.0",
-    "ws": "^8.21.3"
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@electron-forge/cli": "^7.11.2",
@@ -167,7 +165,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "concurrently": "^8.2.2",
     "cross-env": "^7.0.3",
-    "electron": "^31.0.0",
+    "electron": "44.12.2",
     "jsdom": "^30.0.1",
     "playwright": "^1.62.1",
     "png-to-ico": "^3.0.2",

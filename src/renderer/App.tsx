@@ -1,7 +1,6 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { loadComposerDrafts } from "./app/composer-draft-store";
-import { startRendererCrashReporting } from "./app/crash-reporting";
 import type { ChatParticipant } from "../shared/types";
 import { FilesIcon, IconContext, TerminalWindowIcon, XCircleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
@@ -372,7 +371,6 @@ function App(): JSX.Element {
   );
 }
 
-startRendererCrashReporting();
 
 // Every icon in the app: Phosphor regular at 16px unless its owner sizes it.
 const ICON_DEFAULTS = { size: 16, weight: "regular" } as const;

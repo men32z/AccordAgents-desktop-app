@@ -141,7 +141,7 @@ test("the notice is due while reports are sent, until it is closed or the choice
   });
 });
 
-test("the Settings switch is what the next launch reads, and settings.json writes cannot undo it", async () => {
+test("settings never say reports are on, nor announce them", async () => {
   await withTempDir(async (dir) => {
     const previous = process.env.ACCORDAGENTS_USER_DATA_DIR;
     process.env.ACCORDAGENTS_USER_DATA_DIR = dir;
@@ -150,18 +150,9 @@ test("the Settings switch is what the next launch reads, and settings.json write
       const { SettingsService } = await import("./settings");
       const settings = new SettingsService();
       const first = await settings.getPublicSettings();
-      assert.deepEqual([first.crashReports, first.crashReportsNotice], [true, true]);
-      assert.equal((await settings.setCrashReports(false)).crashReports, false);
-      assert.equal(readCrashReportsEnabled(dir, {}), false);
-      assert.equal(await exists(path.join(dir, CRASH_REPORTS_OFF_MARKER)), true);
-      // Another settings write, or a build without this switch rewriting
-      // settings.json, leaves the choice alone.
-      await settings.setBetaUpdates(true);
-      await writeFile(path.join(dir, "settings.json"), JSON.stringify({ roundLimitDefault: 1 }));
-      assert.equal(readCrashReportsEnabled(dir, {}), false);
-      const back = await settings.setCrashReports(true);
-      assert.deepEqual([back.crashReports, back.crashReportsNotice], [true, false], "the choice was made, so there is nothing to announce");
-      assert.equal(readCrashReportsEnabled(dir, {}), true);
+      assert.deepEqual([first.crashReports, first.crashReportsNotice], [false, false]);
+      const asked = await settings.setCrashReports(true);
+      assert.deepEqual([asked.crashReports, asked.crashReportsNotice], [false, false]);
     } finally {
       if (previous === undefined) delete process.env.ACCORDAGENTS_USER_DATA_DIR;
       else process.env.ACCORDAGENTS_USER_DATA_DIR = previous;
