@@ -258,7 +258,7 @@ export function normalizePlanUsageSnapshot(value: unknown): PlanUsageSnapshot | 
     ...(isoText(item.changedAt) ? { changedAt: isoText(item.changedAt) } : {}),
     ...(item.needsVerification === true ? { needsVerification: true } : {}),
     ...(item.invalidated === true ? { invalidated: true } : {}),
-    ...(item.failure === "signed-out" || item.failure === "read-failed" ? { failure: item.failure } : {}),
+    ...(item.failure === "signed-out" || item.failure === "read-failed" || item.failure === "usage-withheld" ? { failure: item.failure } : {}),
     ...(isoText(item.checkedAt) ? { checkedAt: isoText(item.checkedAt) } : {}),
     ...(isoText(item.attemptedAt) ? { attemptedAt: isoText(item.attemptedAt) } : {}),
     observedAt

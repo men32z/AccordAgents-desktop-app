@@ -49,7 +49,8 @@ export const PlanUsageCard = ({ usage, contextLabel, now, reading, failed }: Pla
 export function failureText(failed: NonNullable<PlanUsageRefreshResult["failed"]>): string {
   return ({ "machine-offline": "Machine offline", "server-unreachable": "Server unreachable", timeout: "Machine did not confirm the read",
     unconfirmed: "This version cannot confirm remote checks",
-    "signed-out": "CLI signed out", "read-failed": "CLI usage unavailable" })[failed];
+    "signed-out": "CLI signed out", "read-failed": "CLI usage unavailable",
+    "usage-withheld": "Anthropic did not return the usage. It is read again in about 15 minutes" })[failed];
 }
 
 const PlanUsageCardLead = ({ usage, cli, now }: { usage: Extract<ShownPlanUsage, { state: "read" }>; cli: string; now: number }): JSX.Element => {

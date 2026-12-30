@@ -142,13 +142,17 @@ export interface SessionsViewIndex {
   autoResumeMessageIds: Set<string>;
   /** Request messages by id, for the task cards and the member panels. */
   requestBatchByMessageId: Map<string, ChatParticipantRequestBatch>;
+  /** Fork: the User's messages that named agents on the main timeline. */
+  askedOnMainIds: Set<string>;
 }
 
 export function buildSessionsViewIndex(messages: readonly ChatMessage[], mainSessionId: string): SessionsViewIndex {
   const requestReplyRequesterById = new Map<string, string>();
   const autoResumeMessageIds = new Set<string>();
   const requestBatchByMessageId = new Map<string, ChatParticipantRequestBatch>();
+  const askedOnMainIds = new Set<string>();
   for (const message of messages) {
+    if (message.role === "user" && message.metadata?.askedOnMain) askedOnMainIds.add(message.id);
     const batch = message.metadata?.participantRequest;
     if (!batch) continue;
     requestBatchByMessageId.set(message.id, batch);
@@ -157,7 +161,7 @@ export function buildSessionsViewIndex(messages: readonly ChatMessage[], mainSes
       if (item.replyMessageId) requestReplyRequesterById.set(item.replyMessageId, batch.requesterParticipantId);
     }
   }
-  return { mainSessionParticipantId: mainSessionId, requestReplyRequesterById, autoResumeMessageIds, requestBatchByMessageId };
+  return { mainSessionParticipantId: mainSessionId, requestReplyRequesterById, autoResumeMessageIds, requestBatchByMessageId, askedOnMainIds };
 }
 
 export type SessionsViewLane =
@@ -188,7 +192,7 @@ export function sessionsViewLane(message: ChatMessage, index: SessionsViewIndex)
   if (message.role === "user" || message.role === "script") {
     const others = chatMessageAddressees(message).filter((id) => id !== mainId);
     const addressedMain = chatMessageAddressees(message).includes(mainId);
-    if (!addressedMain && others.length > 0) return { kind: "member", participantId: others[0]! };
+    if (!addressedMain && others.length > 0 && !message.metadata?.askedOnMain) return { kind: "member", participantId: others[0]! };
     return { kind: "main" };
   }
   if (message.role === "participant" && message.participantId) {
@@ -317,12 +321,19 @@ export function isSessionsHiddenTurnFinishedNote(message: Pick<ChatMessage, "rol
   return turnFinishedNoteOf(message) !== undefined;
 }
 
+/** Fork: a reply to a message in which the User named agents on the main
+ *  timeline. Each says there who wrote it; it is in its member's session too. */
+export function isMainTimelineAgentReply(message: ChatMessage, index: SessionsViewIndex): boolean {
+  const source = message.role === "participant" && !message.metadata?.participantRequest ? message.metadata?.sourceMessageId : undefined;
+  return typeof source === "string" && index.askedOnMainIds.has(source);
+}
+
 /** Whether a message is on the main timeline of the sessions view: its own
  *  (sessionsViewLane), a member's urgent alert card (isMainTimelineAlertCard),
  *  or the main session's answer to a member, shown there as a "Replied" row. */
 export function isMainTimelineMessage(message: ChatMessage, index: SessionsViewIndex): boolean {
   if (isSessionsHiddenTurnFinishedNote(message)) return false;
-  return sessionsViewLane(message, index).kind === "main" || isMainTimelineAlertCard(message) || sessionsAnsweredMemberOf(message, index) !== undefined;
+  return sessionsViewLane(message, index).kind === "main" || isMainTimelineAgentReply(message, index) || isMainTimelineAlertCard(message) || sessionsAnsweredMemberOf(message, index) !== undefined;
 }
 
 /** A member's reply that ended its turn having changed files: the main

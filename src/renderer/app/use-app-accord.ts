@@ -4,6 +4,7 @@ import { isChatAssistantParticipant } from "../components/conversation/conversat
 import { subagentReadiness } from "../components/chat/subagent-panel";
 import { useMachineList } from "../components/chat/use-cli-start-defaults";
 import * as React from "react";
+import type { ChatProviderKind } from "../../shared/types";
 import type { AppState } from "./app-state";
 import type { useAppViewModel } from "./use-app-view-model";
 
@@ -32,10 +33,13 @@ export function useAppAccord(state: AppState, view: ReturnType<typeof useAppView
   const accordAgents = accordChat
     ? accordCandidates(accordEligibleParticipants, accordChat, { ready: accordReady, defaults: state.settings.subagentDefaults }).providers
     : [];
+  // By value: the list is new on every render.
+  const joinableKey = accordAgents.map((agent) => agent.kind).join(",");
+  const joinableAgents = React.useMemo(() => joinableKey.split(",").filter(Boolean) as ChatProviderKind[], [joinableKey]);
   const accordState = accordChat ? accordLaunch({ members: accordEligibleParticipants, providers: accordAgents }, accordChat) : undefined;
   const accordDisabledReason = !accordState
     ? "Open a chat to start Accord."
     : accordState.kind === "disabled" ? accordState.reason : undefined;
   const canStartAccord = accordState?.kind === "ready";
-  return { accordDialogOpen, setAccordDialogOpen, accordChat, accordDialogNames, accordEligibleParticipants, accordMain, accordAgents, accordState, accordDisabledReason, canStartAccord };
+  return { accordDialogOpen, setAccordDialogOpen, accordChat, accordDialogNames, accordEligibleParticipants, accordMain, accordAgents, joinableAgents, accordState, accordDisabledReason, canStartAccord };
 }

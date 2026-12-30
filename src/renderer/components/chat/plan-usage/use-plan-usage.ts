@@ -93,7 +93,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const visible = () => globalThis.document?.visibilityState === "visible";
 const snapshotOf = (t: Target, view = current): PlanUsageSnapshot | undefined =>
   (t.request.machineId ? view.machines[t.request.machineId]?.snapshots : view.local)?.find((s) => s.provider === t.request.provider);
-const cliFailure = (failed: CheckState["failed"]): boolean => failed === "read-failed" || failed === "signed-out";
+const cliFailure = (failed: CheckState["failed"]): boolean => failed === "read-failed" || failed === "signed-out" || failed === "usage-withheld";
 /** A reading newer than `before` without a failure: new figures from the CLI. */
 const freshAfter = (after: PlanUsageSnapshot | undefined, before: PlanUsageSnapshot | undefined): boolean =>
   Boolean(after && !after.failure && !after.invalidated && after.changedAt !== before?.changedAt);
@@ -125,9 +125,8 @@ function check(t: Target, userRequested = false): void {
     const pushed = Boolean(answered?.failure) && freshAfter(snapshot, answered);
     const failed = superseded || pushed ? undefined : result ? result.failed : "read-failed";
     const attempt = snapshot?.attemptedAt;
-    const cliFailure = failed === "read-failed" || failed === "signed-out";
     if (!failed || failed === "unconfirmed") t.failures = 0;
-    else if (!cliFailure || !attempt || attempt !== t.lastAttempt) t.failures++;
+    else if (!cliFailure(failed) || !attempt || attempt !== t.lastAttempt) t.failures++;
     t.lastAttempt = attempt;
     t.lastComplete = Date.now();
     if (!failed && snapshot?.windows.some((window) => Date.parse(window.resetsAt ?? "") === t.lastReset)) t.resetRetries++;

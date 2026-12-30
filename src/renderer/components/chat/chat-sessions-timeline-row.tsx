@@ -2,7 +2,8 @@ import { useCallback, type ComponentProps } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 
 import { isWaitingChoice } from "../../../shared/chatActiveRuns";
-import { isMainSessionTaskMessage } from "../../../shared/mainSession";
+import { isMainSessionTaskMessage, isMainTimelineAgentReply } from "../../../shared/mainSession";
+import { CLI_PROVIDER_SETUP } from "../../../shared/cliReadiness";
 import { machineAnswerPendingText } from "../../../shared/machineWaitingText";
 import type { SessionsReplyEntry, SessionsTaskEntry } from "../../../shared/mainSessionView";
 import type { ChatMessage, ChatParticipant } from "../../../shared/types";
@@ -75,10 +76,15 @@ export function ChatSessionsTimelineRow(props: {
     );
   }
   const waiting = sessions.waiting.get(message.id);
+  // Fork: a reply to a message that named agents says whose it is.
+  const agent = isMainTimelineAgentReply(message, sessions.index)
+    ? itemProps.participants?.find((participant) => participant.id === message.participantId)
+    : undefined;
   return (
     <ChatMessageItem
       {...itemProps}
       presentation="sessions"
+      {...(agent ? { authorLabel: CLI_PROVIDER_SETUP[agent.kind].label, authorMark: <ChatProviderMark member={agent} /> } : {})}
       onOpenThread={undefined}
       waitingRunId={waiting?.runId}
       waitingBehindRunId={waiting?.behind?.runId}

@@ -306,6 +306,9 @@ export interface ChatMessageMetadata {
    *  A member watching the chat is not woken for it: its own turn answers it.
    *  Unlike deliveryTargets it asks the server for nothing. */
   askedParticipantIds?: string[];
+  /** Fork: a User's message that named agents on the main timeline: it and
+   *  their replies are shown there. */
+  askedOnMain?: boolean;
 }
 
 export interface ChatExecutionLeaseMetadata {

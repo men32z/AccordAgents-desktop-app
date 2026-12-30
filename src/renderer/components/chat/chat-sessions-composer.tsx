@@ -5,8 +5,8 @@ import type { ChatComposerProps } from "./chat-composer";
 
 const NO_MENTIONS: ChatParticipant[] = [];
 
-/** The placeholder of a composer in the sessions view: no handles there. */
-export const SESSIONS_COMPOSER_PLACEHOLDER = "Ask anything. / commands, # files";
+/** The placeholder of the main composer in the sessions view. */
+export const SESSIONS_COMPOSER_PLACEHOLDER = "Ask anything. @ agents, / commands, # files";
 
 /**
  * Whom the main composer's message is for: in the sessions view exactly the
@@ -22,8 +22,8 @@ export function mainComposerTargetIds(sessionsMainId: string | undefined): strin
 
 /**
  * The main composer in the sessions view (docs/main-session.md): it writes to
- * the main session whatever its text names, so it offers no members to
- * mention (commands and files stay), and it carries the main session's
+ * the main session unless its text names agents (fork: agent-mention-options.tsx
+ * offers them), and it carries the main session's
  * controls (model, effort, permission mode), as Claude's desktop app, Codex
  * and T3 Code have them under their composers. It has no "N active runs" pill (the
  * reply's task rows and the side panel name the members, the panel stops them); while the main

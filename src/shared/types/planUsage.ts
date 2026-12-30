@@ -74,7 +74,7 @@ export interface PlanUsageSnapshot {
   invalidated?: boolean;
   /** A Codex notification changed the displayed table since its full read. */
   needsVerification?: boolean;
-  failure?: "read-failed" | "signed-out";
+  failure?: "read-failed" | "signed-out" | "usage-withheld";
   /** Last successful complete read. Push updates cover individual windows only. */
   checkedAt?: string;
   attemptedAt?: string;
@@ -94,7 +94,7 @@ export interface PlanUsageView {
  *  reached), so its figures are its last ones. */
 export interface PlanUsageRefreshResult {
   view: PlanUsageView;
-  failed?: "machine-offline" | "server-unreachable" | "read-failed" | "signed-out" | "timeout" | "unconfirmed";
+  failed?: "machine-offline" | "server-unreachable" | "read-failed" | "signed-out" | "usage-withheld" | "timeout" | "unconfirmed";
 }
 
 /** Read again now: this computer's account of a CLI, or a machine's. */

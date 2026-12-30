@@ -230,7 +230,7 @@ export const HUB_PLAN_USAGE_MAX_SNAPSHOT_BYTES = 2_048;
 export interface PlanUsageReceipt {
   requestId: string;
   provider: PlanUsageProvider;
-  failed?: "signed-out" | "read-failed";
+  failed?: "signed-out" | "read-failed" | "usage-withheld";
 }
 
 // These fields describe a check and are transported alongside the original bounded CLI snapshot.

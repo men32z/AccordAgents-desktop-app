@@ -30,6 +30,7 @@ import {
   mainSessionProviderOptions,
   resolveMainSessionProvider
 } from "../../../shared/mainSessionProviders";
+import { agentMentionOptions } from "./agent-mention-options";
 import type { NewChatScreenProps } from "./new-chat-screen-props";
 
 /** Whether the main session's settings on the New chat screen were made for
@@ -150,13 +151,13 @@ export function useNewChatMainSession(props: NewChatScreenProps) {
     [props.agents, props.settings, props.summaries]
   );
   const mentionParticipants = useMemo<ChatParticipant[]>(
-    () => sessionsView ? NO_MENTIONS : [
+    () => sessionsView ? (mainSessionParticipant ? agentMentionOptions(NO_MENTIONS, mainSessionParticipant, readyKinds) : NO_MENTIONS) : [
       ...(mainSessionParticipant ? [mainSessionParticipant] : []),
       ...savedParticipantOptions
         .filter((option) => !participantOptionInvalidReason(option, props.selectedParticipantRuntimeOverrides[option.config.id]))
         .map(({ config }) => config)
     ],
-    [mainSessionParticipant, savedParticipantOptions, props.selectedParticipantRuntimeOverrides, sessionsView]
+    [mainSessionParticipant, savedParticipantOptions, props.selectedParticipantRuntimeOverrides, readyKinds, sessionsView]
   );
   const mainSessionDraft = useMemo(
     () => mainKind

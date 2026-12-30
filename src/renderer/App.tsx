@@ -89,7 +89,7 @@ function App(): JSX.Element {
     !state.initializing
   );
   const accord = useAppAccord(state, view);
-  const { accordDialogOpen, setAccordDialogOpen, accordDialogNames, accordEligibleParticipants, accordMain, accordAgents, accordState, accordDisabledReason, canStartAccord } = accord;
+  const { accordDialogOpen, setAccordDialogOpen, accordDialogNames, accordEligibleParticipants, accordMain, accordAgents, joinableAgents, accordState, accordDisabledReason, canStartAccord } = accord;
   const { newChatPrefill, tryPluginInNewChat } = usePluginNewChat(state, conversationActions);
 
   const navigation = useAppNavigation(state, conversationActions);
@@ -230,6 +230,7 @@ function App(): JSX.Element {
       settingsActions={settingsActions}
       accordDisabledReason={accordDisabledReason}
       accordNeedsAgent={accordState?.kind === "add-agent"}
+      joinableAgents={joinableAgents}
       onOpenAccord={handleOpenAccord}
       renderMemberSettings={sessionsMember.actions}
       renderMemberChip={sessionsMember.controls}

@@ -50,10 +50,14 @@ test("Incomplete reads preserve the last Claude windows and forced checks respec
   const original = service.list()[0];
   t.mock.timers.tick(1001);
   await check();
-  assert.equal(service.list()[0].failure, "read-failed");
+  assert.equal(service.list()[0].failure, "usage-withheld");
   assert.deepEqual(service.list()[0].windows, original.windows);
   assert.equal(service.list()[0].checkedAt, original.checkedAt);
-  t.mock.timers.tick(5001);
+  // Fork: limits left out are asked for again only after 15 minutes.
+  t.mock.timers.tick(15 * 60_000 - 1);
+  await check();
+  assert.equal(answers.length, 2);
+  t.mock.timers.tick(2);
   await check();
   const failedAt = service.list()[0].attemptedAt;
   t.mock.timers.tick(119999);

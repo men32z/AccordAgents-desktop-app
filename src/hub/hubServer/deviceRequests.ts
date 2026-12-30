@@ -198,7 +198,7 @@ export class DeviceRequests {
       const snapshots = validPlanUsage(put);
       const ack = put?.receipt;
       const receipt = ack && isRequestId(ack.requestId) && isPlanUsageProvider(ack.provider) &&
-        (ack.failed === undefined || ack.failed === "read-failed" || ack.failed === "signed-out")
+        (ack.failed === undefined || ack.failed === "read-failed" || ack.failed === "usage-withheld" || ack.failed === "signed-out")
         ? { requestId: ack.requestId, provider: ack.provider, failed: ack.failed } : undefined;
       const updatedAt = new Date(this.deps.now()).toISOString();
       // The CLIs it put replace their own last value; the others it read

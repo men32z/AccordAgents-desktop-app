@@ -21,6 +21,10 @@ const DEBOUNCE_MS = 1_000;
 const EVENT_READ_AFTER_MS = 60_000;
 const READ_TIMEOUT_MS = 30_000;
 class SignedOut extends Error {}
+/** Fork: Claude Code answers without limits when it could not read them, most
+ *  often a 429 of Anthropic's; asking again sooner only keeps it refused. */
+class UsageWithheld extends Error {}
+const WITHHELD_PAUSE_MS = 15 * 60_000;
 
 const profileKeys: Record<PlanUsageProvider, readonly string[]> = {
   "codex-cli": ["CODEX_HOME", "OPENAI_BASE_URL", "OPENAI_API_KEY", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN", "CHATGPT_BASE_URL"],
@@ -216,16 +220,17 @@ export class PlanUsage {
     }).catch((error: unknown) => {
       if (epoch !== this.epoch(provider)) return;
       const signedOut = error instanceof SignedOut;
+      const withheld = error instanceof UsageWithheld;
       const failures = (attempt?.failures ?? 0) + 1;
       const retry = /retry[- ]after\s*[:=]?\s*(\d+)/i.exec(String(error));
-      const retryMs = Math.max(Math.min(300_000, 5_000 * 2 ** Math.min(failures - 1, 6)), retry ? Number(retry[1]) * 1000 : 0);
+      const retryMs = withheld ? WITHHELD_PAUSE_MS : Math.max(Math.min(300_000, 5_000 * 2 ** Math.min(failures - 1, 6)), retry ? Number(retry[1]) * 1000 : 0);
       this.attempts.set(provider, { at: now, failures, retryAt: Date.now() + retryMs });
       const previous = signedOut ? undefined : this.snapshots.get(provider);
       if (signedOut && provider === "claude-code") this.claude = {};
       if (signedOut && provider === "codex-cli") this.codexAccountSource = this.codexAccount = this.codexRead = undefined;
       this.snapshots.set(provider, { provider, windows: [], facts: [], observedAt: at,
-        hasPlanLimits: true, ...previous, invalidated: undefined, changedAt: new Date().toISOString(), attemptedAt: at, failure: signedOut ? "signed-out" : "read-failed" });
-      void this.cli.cliRuns.writeDebugLog("cli.plan-usage.read-failed", { provider, signedOut });
+        hasPlanLimits: true, ...previous, invalidated: undefined, changedAt: new Date().toISOString(), attemptedAt: at, failure: signedOut ? "signed-out" : withheld ? "usage-withheld" : "read-failed" });
+      void this.cli.cliRuns.writeDebugLog("cli.plan-usage.read-failed", { provider, signedOut, withheld });
     }).finally(() => {
       if (epoch === this.epoch(provider)) {
         this.reading.delete(provider);
@@ -252,6 +257,7 @@ export class PlanUsage {
       const usage = warm?.control ? await warm.control({ subtype: "get_usage", skip_behaviors: true, detached: true }, 15_000)
         : await runClaudeModelListProbe({ executable: await resolveCommandPath("claude", env), env, cwd: tmpdir(), purpose: "usage", settingsTimeoutMs: 15_000 });
       if (usage?.signedOut === true) throw new SignedOut();
+      if (epoch === this.epoch(provider) && usage?.rate_limits_available === true && usage.rate_limits === null) throw new UsageWithheld();
       if (epoch !== this.epoch(provider) || !usage || (usage.rate_limits_available !== false && !asRecord(usage.rate_limits))) return;
       this.claude = { ...this.claude, usage: { value: usage, at } };
       return claudePlanUsage(this.claude);

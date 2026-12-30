@@ -166,6 +166,9 @@ export interface SendChatMessageRequest {
    *  the @handles in its text are not read for addressees, and there is no
    *  fallback to the main session or the last speaker. */
   targetParticipantIds?: string[];
+  /** Fork: written on the main timeline, so an agent its text names
+   *  (shared/agentMentions.ts) gets it instead of `targetParticipantIds`. */
+  mentionAgents?: boolean;
 }
 
 export interface ToggleChatReactionRequest {

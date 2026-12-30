@@ -37,6 +37,27 @@ In some cases its Auto mode, or a granted file write, started the CLI with
 `--dangerously-skip-permissions`. Only Skip permissions does now
 (`geminiExec.ts`, `antigravityAcp.ts`).
 
+## Agents answer when they are named
+
+- In a chat with a main session, a message on the main timeline that names
+  `@claude`, `@codex`, `@antigravity` (or `@gemini`) or `@grok` goes to that
+  agent, not to the main session. If it is not in the chat it joins first, with
+  the main session's rights at most and never in a mode that does not ask.
+- `@all` asks the main session and one member of every ready agent.
+- Their replies are on the main timeline, under their names, and in their own
+  sessions.
+- Typing `@` offers the agents, in an open chat and in New chat.
+
+Where: `src/shared/agentMentions.ts` (who is named), `messageSending.ts`
+(`routedToNamedAgents`), `delegation.ts` (`prepareMentionedMembers`),
+`agent-mention-options.tsx` (the list) and `mainSession.ts` (`askedOnMain`).
+
+## Claude's usage waits after a refused read
+
+When Claude Code answers without its limits (usually a 429 from Anthropic), the
+app keeps the last figures, says so and reads again after 15 minutes instead
+of seconds (`cliAgents/usage/planUsage.ts`).
+
 ## Dependencies
 
 - Electron 31 → 44, with `cross-spawn`, `ws` and others updated for security

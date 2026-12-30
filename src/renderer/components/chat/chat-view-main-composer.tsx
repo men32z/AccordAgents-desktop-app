@@ -1,4 +1,5 @@
-import { memo, useCallback, useMemo } from "react";
+import { memo, useCallback, useContext, useMemo } from "react";
+import { JoinableAgentsContext, agentMentionLabel, agentMentionMark, agentMentionOptions } from "./agent-mention-options";
 import { sessionsComposerProps } from "./chat-sessions-composer";
 import { chatDraftKey, draftKey, isEmptyDraftText, useStoredDraft } from "../../app/composer-draft-store";
 import { useLatestComposerProgress } from "../../app/progress-store";
@@ -24,6 +25,7 @@ import type { ChatConversationViewProps } from "./chat-conversation-types";
 import type { ChatViewModel } from "./use-chat-view-model";
 import type { createChatViewSends } from "./chat-view-sends";
 
+const renderAgentMark = (participant: ChatParticipant) => agentMentionMark(participant, renderComposerMemberMark);
 const NO_RUN_IDS: readonly string[] = [];
 
 function ChatComposerStatusLine(props: {
@@ -130,6 +132,11 @@ export const ChatViewMainComposer = memo(function ChatViewMainComposer(props: Ch
     (participant: ChatParticipant) => chatRoleLabel(chatRoleConfigs, participant),
     [chatRoleConfigs]
   );
+  const joinableAgents = useContext(JoinableAgentsContext);
+  const agentOptions = useMemo(() => {
+    const main = participants.find((participant) => participant.id === mainSessionId);
+    return main ? agentMentionOptions(participants, main, joinableAgents) : undefined;
+  }, [joinableAgents, mainSessionId, participants]);
   const mainRunIds = mainSessionId ? (activeRunSummary.runIdsByParticipantId.get(mainSessionId) ?? NO_RUN_IDS) : NO_RUN_IDS;
   const sessionsProps = useMemo(
     () => sessionsComposerProps(mainSessionId, undefined, { runIds: mainRunIds, onStopRun }),
@@ -158,7 +165,6 @@ export const ChatViewMainComposer = memo(function ChatViewMainComposer(props: Ch
 
   return (
     <ChatComposer
-      participants={participants}
       savedPrompts={savedPrompts}
       conversationId={conversationId}
       repoPath={repoPath}
@@ -181,6 +187,7 @@ export const ChatViewMainComposer = memo(function ChatViewMainComposer(props: Ch
       onJumpToParticipantLastMessage={onJumpToParticipantLastMessage}
       placeholder="Message @name, /name, or #path..."
       {...sessionsProps}
+      participants={agentOptions ?? sessionsProps.participants ?? participants}
       footerChip={footerChip}
       status={statusNode}
       contextLead={contextLead}
@@ -188,8 +195,8 @@ export const ChatViewMainComposer = memo(function ChatViewMainComposer(props: Ch
       below={below}
       sendNow={sendNow}
       takesFocusRequests
-      renderParticipantAvatar={renderComposerMemberMark}
-      participantRoleLabel={participantRoleLabel}
+      renderParticipantAvatar={agentOptions ? renderAgentMark : renderComposerMemberMark}
+      participantRoleLabel={agentOptions ? agentMentionLabel : participantRoleLabel}
     />
   );
 });

@@ -6,6 +6,7 @@ import type {
   ChatProviderKind, ChatRosterChangeParticipantInput, Conversation
 } from "../../../../shared/types";
 import { accordCandidates } from "../../../../shared/accordCandidates";
+import { AGENT_MENTION_HANDLES } from "../../../../shared/agentMentions";
 import { normalizeChatReasoningEffort } from "../../../../shared/reasoningEffort";
 import { agentReadinessReason, CLI_PROVIDER_SETUP, readinessForProvider } from "../../../../shared/cliReadiness";
 import { chatSubagentProvidersOf, subagentMemberRuntime, subagentRemovedInChat } from "../../../../shared/subagentProviders";
@@ -371,6 +372,38 @@ export class Delegation {
     return added;
   }
 
+  /** Fork: the members the agents a User's message names join as
+   *  (shared/agentMentions.ts), made as an Accord's are; with `all`, every
+   *  agent of the chat with no member here yet. Read before the chat's queue. */
+  async prepareMentionedMembers(conversation: Conversation, kinds: readonly ChatProviderKind[], all: boolean): Promise<PreparedAccordMembers> {
+    const main = accordMainSession(conversation);
+    const settings = await this.deps.settings.getPublicSettings();
+    const agents = await this.readiness();
+    const ready = this.chat.host.ownsParticipant(main)
+      ? readySubagentKinds(agents, settings, main)
+      : subagentReadyOnMachine(subagentMachineOf(main, await this.deps.settings.listMachines()));
+    const open = all ? accordCandidates(chatParticipants(conversation), conversation, { ready, defaults: settings.subagentDefaults }).providers : [];
+    const manage = await this.chat.permissionRequests.manageRolesParticipantsPermissionForParticipant(main);
+    const members: PreparedMember[] = [];
+    // The main session answers for its own CLI.
+    for (const kind of new Set([...kinds, ...open.map((provider) => provider.kind).filter((kind) => kind !== main.kind)])) {
+      const prepared = await this.newMemberInput(conversation, main, manage, settings, { kind, start: "clean", handle: AGENT_MENTION_HANDLES[kind] }, { agents, ready });
+      if ("refusal" in prepared) throw new Error(String(prepared.refusal.reason));
+      members.push(prepared);
+    }
+    return { settings, ready, members };
+  }
+
+  /** Fork: inside the chat's queue, adds those that did not join meanwhile. */
+  async addMentionedMembers(conversation: Conversation, prepared: PreparedAccordMembers): Promise<void> {
+    const main = accordMainSession(conversation);
+    for (const member of prepared.members) {
+      if (chatParticipants(conversation).some((participant) => participant.kind === member.item.kind)) continue;
+      const { session } = await this.addNewMember(conversation, main, member, prepared.settings, { byUser: true, note: "", title: CLI_PROVIDER_SETUP[member.item.kind].label });
+      upsertSession(conversation, session);
+    }
+  }
+
   /** What the main session's new member is made of: its CLI from the chat's
    *  Agents list, its model and effort, mode and rights no broader than the
    *  main session's, the machine the main session runs on. Or why not. */
@@ -493,7 +526,7 @@ export class Delegation {
     mainSession: ChatParticipant,
     prepared: PreparedMember,
     settings: AppSettings,
-    options: { reason?: string; title?: string; byUser?: boolean }
+    options: { reason?: string; title?: string; byUser?: boolean; note?: string }
   ): Promise<{ child: ChatParticipant; session: ChatParticipantSession }> {
     const handles = new Set(chatParticipants(conversation).map((participant) => participant.handle.toLowerCase()));
     const [validated] = await this.chat.creation.validateParticipants(
@@ -522,7 +555,7 @@ export class Delegation {
     }), mainSession.id);
     const child = withTaskTitle(conversation, marked, options.title);
     if (options.byUser) {
-      conversation.messages.push(createChatMessage("system", `Added @${child.handle} to the chat for the Accord.`, undefined, { threadId: "system" }));
+      conversation.messages.push(createChatMessage("system", `Added @${child.handle} to the chat${options.note ?? " for the Accord"}.`, undefined, { threadId: "system" }));
     } else {
       // Recorded as the member change the main session made under its
       // Manage members "allow", one-off (not saved as a preset).

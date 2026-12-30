@@ -12,11 +12,14 @@ import type { ReviewPlanActions } from "../../app/use-review-plan-actions";
 import type { SettingsActions } from "../../app/use-settings-actions";
 import type { useAppViewModel } from "../../app/use-app-view-model";
 import { useRunProgressLog } from "../../app/progress-store";
+import type { ChatProviderKind } from "../../../shared/types";
+import { JoinableAgentsContext } from "../chat/agent-mention-options";
 import type { ArtifactsState } from "../artifacts/use-artifacts";
 
 type AppViewModel = ReturnType<typeof useAppViewModel>;
 
 /** React 18 has no typed `inert`; the attribute is passed through as is. */
+const NO_AGENTS: readonly ChatProviderKind[] = [];
 const INERT = { inert: "" } as Record<string, string>;
 const stopChatRun = (runId: string): void => { void window.consensus.cancelReview(runId); };
 const sendNowChatRun = (runId: string, waitingRunId?: string): void => { void window.consensus.sendNowChatRun(runId, waitingRunId); };
@@ -32,6 +35,8 @@ export interface ConversationPanelProps {
   accordDisabledReason?: string;
   /** Accord needs one more agent: its button opens the Agents list. */
   accordNeedsAgent?: boolean;
+  /** Fork: the chat's agents "@" offers to bring in. */
+  joinableAgents?: readonly ChatProviderKind[];
   onOpenAccord: () => void;
   /** The sessions view: a member's … actions (its session's header), and
    *  its controls under its composer. */
@@ -53,6 +58,7 @@ export function ConversationPanel({
   settingsActions,
   accordDisabledReason,
   accordNeedsAgent,
+  joinableAgents = NO_AGENTS,
   onOpenAccord,
   renderMemberSettings,
   renderMemberChip,
@@ -75,6 +81,7 @@ export function ConversationPanel({
   // focus: nothing done there could land on the chat being opened.
   const leaving = view.isOpeningConversation && Boolean(state.conversation);
   return (
+    <JoinableAgentsContext.Provider value={joinableAgents}>
     <section className={`conversation-panel ${view.conversationKind === "chat" ? "chat-conversation-panel" : ""}`}
       {...(leaving ? INERT : {})}>
       {view.isOpeningConversation && (
@@ -141,6 +148,7 @@ export function ConversationPanel({
         />
       )}
     </section>
+    </JoinableAgentsContext.Provider>
   );
 }
 

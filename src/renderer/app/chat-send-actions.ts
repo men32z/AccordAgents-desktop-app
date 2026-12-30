@@ -113,6 +113,7 @@ export function createChatSendActions(state: AppState, conversationActions: Conv
         runId,
         ...(optimisticFirst ? { messageId: optimisticFirst.id } : {}),
         content: initialMessage,
+        mentionAgents: true,
         repoFileMentions,
         skillMentions,
         imageAttachments,
@@ -243,7 +244,8 @@ export function createChatSendActions(state: AppState, conversationActions: Conv
         threadId: options.threadId,
         parentMessageId: options.parentMessageId,
         chatThreadRootId: options.chatThreadRootId,
-        ...(targetParticipantIds ? { targetParticipantIds } : {})
+        ...(targetParticipantIds ? { targetParticipantIds } : {}),
+        ...(options.fromMainComposer ? { mentionAgents: true } : {})
       });
       if (optimisticMessage) {
         clearOptimisticMessage(state.optimisticMessagesRef?.current, conversationId, optimisticMessage.id);

@@ -1,4 +1,5 @@
-import { mainSessionMemberOf } from "../../../../shared/mainSession";
+import { agentMentionRoute } from "../../../../shared/agentMentions";
+import { mainSessionMemberOf, mainSessionParticipantId } from "../../../../shared/mainSession";
 import { randomUUID } from "node:crypto";
 import { hubTurnRunId } from "../../../../shared/hubOps";
 import type {
@@ -32,7 +33,7 @@ export class MessageSending {
   constructor(
     private readonly chat: Pick<
       ChatModules,
-      | "accord" | "activeRuns" | "attachments" | "autoWatch" | "compaction" | "creation" | "machineSupport"
+      | "accord" | "activeRuns" | "attachments" | "autoWatch" | "compaction" | "creation" | "delegation" | "machineSupport"
       | "participantBatch" | "promptSuggestions" | "remoteTurns" | "requestGrants" | "serverLink" | "serverTurns" | "store"
     >,
     private readonly deps: Pick<ChatDependencies, "settings" | "storage" | "userSkills">
@@ -88,7 +89,35 @@ export class MessageSending {
     return Boolean(conversation && hasMobileEventMessage(conversation, mobileEventId));
   }
 
-  async sendMessage(request: SendChatMessageRequest, signal?: AbortSignal, progress?: ProgressCallback): Promise<StartReviewResult> {
+  /** Fork: a message of the main timeline that names agents goes to them,
+   *  each joining the chat first if it is not in it (shared/agentMentions.ts). */
+  private async routedToNamedAgents(request: SendChatMessageRequest): Promise<{ request: SendChatMessageRequest; named: boolean }> {
+    const unnamed = { request, named: false };
+    if (!request.mentionAgents) return unnamed;
+    const chat = await this.chat.store.chatForSend(request.conversationId);
+    const mainId = mainSessionParticipantId(chat.metadata);
+    if (!mainId) return unnamed;
+    const mainOnly = { request: { ...request, targetParticipantIds: [mainId] }, named: false };
+    const route = agentMentionRoute(request.content, chatParticipants(chat), mainId);
+    if (!route) return mainOnly;
+    let memberIds = route.memberIds;
+    if (route.newKinds.length > 0 || route.all) {
+      const prepared = await this.chat.delegation.prepareMentionedMembers(chat, route.newKinds, route.all);
+      if (prepared.members.length > 0) {
+        const saved: Conversation = { ...chat, messages: [], metadata: {} };
+        memberIds = await this.chat.store.withSavedChat(saved, async () => {
+          await this.chat.delegation.addMentionedMembers(saved, prepared);
+          saved.updatedAt = new Date().toISOString();
+          await this.chat.store.saveConversation(saved);
+          return agentMentionRoute(request.content, chatParticipants(saved), mainId)?.memberIds ?? [mainId];
+        });
+      }
+    }
+    return { request: { ...request, targetParticipantIds: memberIds }, named: memberIds.some((id) => id !== mainId) };
+  }
+
+  async sendMessage(sent: SendChatMessageRequest, signal?: AbortSignal, progress?: ProgressCallback): Promise<StartReviewResult> {
+    const { request, named } = await this.routedToNamedAgents(sent);
     const runId = request.runId ?? randomUUID();
     // `/compact` with no handle: her text reaches the CLI as typed, and the
     // CLI would compact by itself with nothing in the chat to show it, so the
@@ -259,6 +288,7 @@ export class MessageSending {
         chatThreadRootId,
         ...(isMobileOriginRun(runId) ? { appMessageSource: "mobile-relay" } : {}),
         ...(mobileEventId ? { mobileEventId } : {}),
+        ...(named ? { askedOnMain: true } : {}),
         ...(skillValidation.skillMentions.length > 0 ? { skillMentions: skillValidation.skillMentions } : {}),
         ...(repoFileMentions.length > 0 ? { repoFileMentions } : {}),
         ...(preparedImages.attachments.length > 0 ? { imageAttachments: preparedImages.attachments } : {}),

@@ -12,6 +12,7 @@ import { renderSlashHighlightedDraft } from "./chat-composer-draft-highlights";
 import { useComposerDictation } from "./speech-to-text-button";
 import { DICTATION_SESSION_ATTRIBUTE } from "./dictation-target";
 import { extractDroppedFiles, useChatComposerImages } from "./use-chat-composer-images";
+import { agentMentionLabel, agentMentionMark } from "./agent-mention-options";
 import { useChatComposerMentions } from "./use-chat-composer-mentions";
 import { NewChatModelChip } from "./new-chat-model-chip";
 import { NewChatRecent } from "./new-chat-recent";
@@ -293,8 +294,8 @@ export function NewChatScreen(props: NewChatScreenProps): JSX.Element {
             insertMention={mentions.insertMention}
             mentionIndex={mentions.mentionIndex}
             mentionOptions={mentions.mentionOptions}
-            participantRoleLabel={props.participantRoleLabel}
-            renderParticipantAvatar={props.renderParticipantAvatar}
+            participantRoleLabel={sessionsView ? agentMentionLabel : props.participantRoleLabel}
+            renderParticipantAvatar={sessionsView ? (participant) => agentMentionMark(participant, props.renderParticipantAvatar) : props.renderParticipantAvatar}
             slashMenu={mentions.slashMenu}
             visibleFileOptions={mentions.visibleFileOptions}
           />
